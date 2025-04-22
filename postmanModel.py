@@ -2,6 +2,8 @@ import json
 import uuid
 import os
 import glob
+import sys
+from datetime import datetime
 from collections import defaultdict
 
 class RequestURL:
@@ -281,8 +283,21 @@ def process_sample_data(sample_data_path):
     return collection
 
 if __name__ == '__main__':
-    # Process the sampleData folder
-    collection = process_sample_data('sampleData')
+    # Check if a folder name was provided as a command-line argument
+    if len(sys.argv) > 1:
+        folder_name = sys.argv[1]
+    else:
+        folder_name = 'sampleData'  # Default to 'sampleData' if no argument is provided
 
-    # Output the collection as JSON
-    print(collection.to_json())
+    # Process the specified folder
+    collection = process_sample_data(folder_name)
+
+    # Generate filename with current date in DD-MM-YYYY format
+    current_date = datetime.now().strftime('%d-%m-%Y')
+    filename = f'communications-cloud-collection-{current_date}.postman_collection.json'
+
+    # Save the collection to the file
+    with open(filename, 'w') as f:
+        f.write(collection.to_json())
+
+    print(f"Collection saved to {filename}")
