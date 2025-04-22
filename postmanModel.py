@@ -47,11 +47,23 @@ class RequestDetails:
         self.body = RequestBody(body)
         self.url = RequestURL(url_path)
         self.header = list()
+        self.header.append(HeaderItem("Authorization", "Bearer {{_accessToken}}"))
         self.method = "POST"
-        self.header = "\"header\": [{\"key\": \"Authorization\",\"value\": \"Bearer {{_accessToken}}\",\"type\": \"text\"}],"
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(body={self.body})"
+
+class HeaderItem:
+    def __new__(cls, *args, **kwargs):
+        return super().__new__(cls)
+
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+        self.type = "text"
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(key={self.key})"
 
 
 class RequestItem:
@@ -173,7 +185,7 @@ def process_sample_data(sample_data_path):
                         sample_data = {}
 
                     # Create the appropriate request item based on the DataRaptor type
-                    if dr_type.lower() == 'load':
+                    if dr_type.lower() != 'load':
                         # For Load type, use POST method with empty body and URL with query parameters
                         query_params = []
                         for key, value in sample_data.items():
@@ -190,12 +202,12 @@ def process_sample_data(sample_data_path):
                             url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/"
 
                         request_item = RequestItem(dr_dir, '', url)
-                        request_item.request.method = "POST"
+                        request_item.request.method = "GET"
                     else:
                         # For other types, use GET method with SampleInput.json content as body
                         url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}"
                         request_item = RequestItem(dr_dir, sample_input, url)
-                        request_item.request.method = "GET"
+                        request_item.request.method = "POST"
 
                     dataraptor_items.push(request_item)
                 else:
