@@ -134,12 +134,12 @@ class PostmanCollection:
             indent=4)
 
 
-def process_sample_data(sample_data_path):
+def process_data(data_path):
     """
-    Process the sampleData folder to create a Postman collection.
+    Process the communications-cloud folder to create a Postman collection.
 
     Args:
-        sample_data_path (str): Path to the sampleData folder
+        data_path (str): Path to the communications-cloud folder
 
     Returns:
         PostmanCollection: A Postman collection with items for DataRaptor and IntegrationProcedure
@@ -147,15 +147,13 @@ def process_sample_data(sample_data_path):
     collection = PostmanCollection(str(uuid.uuid4()), 'Communications Cloud Collection', 'Collection containing endpoints for Integration Procedures')
 
     # Process DataRaptor folders
-    dataraptor_path = os.path.join(sample_data_path, 'DataRaptors')
+    dataraptor_path = os.path.join(data_path, 'DataRaptor')
     if os.path.exists(dataraptor_path):
         dataraptor_items = PostmanItems('DataRaptor', 'Folder containing DataRaptor endpoints')
 
-        # Get all directories in the DataRaptor folder
         for dr_dir in os.listdir(dataraptor_path):
             dr_full_path = os.path.join(dataraptor_path, dr_dir)
             if os.path.isdir(dr_full_path):
-                # Find the DataPack.json file to determine the DataRaptor type
                 datapack_files = glob.glob(os.path.join(dr_full_path, f'*_DataPack.json'))
                 if datapack_files:
                     datapack_file = datapack_files[0]
@@ -168,50 +166,56 @@ def process_sample_data(sample_data_path):
                         dr_type = ''
 
                     # Find the SampleInput.json file
-                    sample_input_files = glob.glob(os.path.join(dr_full_path, f'*_SampleInputJson.json'))
-                    if not sample_input_files:
-                        sample_input_files = glob.glob(os.path.join(dr_full_path, f'*_InputJson.json'))
+                    input_files = glob.glob(os.path.join(dr_full_path, f'*_SampleInputJson.json'))
+                    if not input_files:
+                        input_files = glob.glob(os.path.join(dr_full_path, f'*_InputJson.json'))
 
-                    if sample_input_files:
-                        sample_file = sample_input_files[0]
+                    if input_files:
+                        file = input_files[0]
                         try:
-                            with open(sample_file, 'r') as f:
-                                sample_input = f.read()
-                                sample_data = json.loads(sample_input)
+                            with open(file, 'r') as f:
+                                input = f.read()
+                                data = json.loads(input)
                         except Exception as e:
-                            print(f"Error reading {sample_file}: {e}")
-                            sample_input = '{}'
-                            sample_data = {}
+                            print(f"Error reading {file}: {e}")
+                            input = '{}'
+                            data = {}
                     else:
-                        sample_input = '{}'
-                        sample_data = {}
+                        input = '{}'
+                        data = {}
 
                     # Create the appropriate request item based on the DataRaptor type
                     if dr_type.lower() != 'load':
                         # For Load type, use POST method with empty body and URL with query parameters
                         query_params = []
-                        for key, value in sample_data.items():
-                            if value is not None:
-                                # Convert value to string if it's not already
-                                if isinstance(value, (list, dict)):
-                                    value = json.dumps(value)
-                                query_params.append(f"{key}={value}")
+                        try:
+                            for key, value in data.items():
+                                if value is not None:
+                                    # Convert value to string if it's not already
+                                    if isinstance(value, (list, dict)):
+                                        value = json.dumps(value)
+                                    query_params.append(f"{key}={value}")
 
-                        query_string = '&'.join(query_params)
-                        if query_string:
-                            url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/?{query_string}"
-                        else:
-                            url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/"
+                            query_string = '&'.join(query_params)
+                            if query_string:
+                                url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/?{query_string}"
+                            else:
+                                url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/"
 
-                        request_item = RequestItem(dr_dir, '', url)
-                        request_item.request.method = "GET"
+                            request_item = RequestItem(dr_dir, '', url)
+                            request_item.request.method = "GET"
+                        except:
+                            #  TODO transform
+                            print('Skipping record ' + str(data))
+                            print('Skipping record ' + str(dr_full_path))
+
                     else:
                         # For other types, use POST method with modified payload
                         url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}"
                         # Create new payload with bundleName and objectList
                         new_payload = {
                             "bundleName": dr_dir,
-                            "objectList": sample_data
+                            "objectList": data
                         }
                         # Convert to JSON string
                         new_payload_str = json.dumps(new_payload)
@@ -229,26 +233,21 @@ def process_sample_data(sample_data_path):
             collection.push(dataraptor_items)
 
     # Process IntegrationProcedure folders
-    ip_path = os.path.join(sample_data_path, 'IntegrationProcedure')
+    ip_path = os.path.join(data_path, 'IntegrationProcedure')
     if os.path.exists(ip_path):
-        # Dictionary to group items by type
         ip_types = defaultdict(list)
 
-        # Get all directories in the IntegrationProcedure folder
         for ip_dir in os.listdir(ip_path):
             ip_full_path = os.path.join(ip_path, ip_dir)
             if os.path.isdir(ip_full_path):
-                # Split the directory name by '_' and take the first part as the type
                 parts = ip_dir.split('_')
                 if len(parts) > 1:
                     ip_type = parts[0]
 
-                    # Find all SampleInput.json files
-                    sample_input_files = glob.glob(os.path.join(ip_full_path, f'*_SampleInput.json'))
+                    input_files = glob.glob(os.path.join(ip_full_path, f'*_SampleInput.json'))
 
-                    for sample_file in sample_input_files:
-                        # Get the file name without path and extension
-                        file_name = os.path.basename(sample_file)
+                    for file in input_files:
+                        file_name = os.path.basename(file)
                         file_parts = file_name.split('_')
 
                         if len(file_parts) > 1:
@@ -256,21 +255,15 @@ def process_sample_data(sample_data_path):
                             request_type = file_parts[0]
                             request_name = file_parts[1]
 
-                            # Read the sample input file
                             try:
-                                with open(sample_file, 'r') as f:
-                                    sample_input = f.read()
+                                with open(file, 'r') as f:
+                                    input = f.read()
                             except Exception as e:
-                                print(f"Error reading {sample_file}: {e}")
-                                sample_input = '{}'
+                                print(f"Error reading {file}: {e}")
+                                input = '{}'
 
-                            # Create the URL
                             url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/{request_type}_{request_name}"
-
-                            # Create the request item
-                            request_item = RequestItem(request_name, sample_input, url)
-
-                            # Add to the appropriate type group
+                            request_item = RequestItem(request_name, input, url)
                             ip_types[ip_type].append(request_item)
 
         # Create PostmanItems for each type and add to collection
@@ -283,20 +276,15 @@ def process_sample_data(sample_data_path):
     return collection
 
 if __name__ == '__main__':
-    # Check if a folder name was provided as a command-line argument
     if len(sys.argv) > 1:
         folder_name = sys.argv[1]
     else:
-        folder_name = 'sampleData'  # Default to 'sampleData' if no argument is provided
+        folder_name = 'communications-cloud'
 
-    # Process the specified folder
-    collection = process_sample_data(folder_name)
-
-    # Generate filename with current date in DD-MM-YYYY format
+    collection = process_data(folder_name)
     current_date = datetime.now().strftime('%d-%m-%Y')
     filename = f'communications-cloud-collection-{current_date}.postman_collection.json'
 
-    # Save the collection to the file
     with open(filename, 'w') as f:
         f.write(collection.to_json())
 
