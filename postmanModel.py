@@ -39,7 +39,7 @@ class RequestURL:
         """
         self.raw = url_path
         if "://" in url_path:
-            # This should work with proper full endpoint
+            # This should work with a proper full endpoint
             self.protocol = url_path.split("://", 1)[0]
             url_without_host = url_path.split("://", 1)[1]
             self.host = url_without_host.split("/")[0].split(".")
@@ -216,7 +216,7 @@ class PostmanCollection:
     """
     Represents a complete Postman collection.
 
-    This class is the top-level container for a Postman collection, containing
+    This class is the top-level container for a Postman collection containing
     information and folders of request items.
     """
 
@@ -320,7 +320,7 @@ def process_dataraptor_folder(dataraptor_path: str) -> Optional[PostmanItems]:
         # Create the appropriate request item based on the DataRaptor type
         request_item = None
         if dr_type.lower() != 'load':
-            # For non-Load type, use GET method with query parameters
+            # For non-Load type, use the GET method with query parameters
             try:
                 query_params = []
                 for key, value in data.items():
@@ -345,7 +345,7 @@ def process_dataraptor_folder(dataraptor_path: str) -> Optional[PostmanItems]:
         else:
             # For Load type, use POST method with modified payload
             url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}"
-            # Create new payload with bundleName and objectList
+            # Create a new payload with bundleName and objectList
             new_payload = {
                 "bundleName": dr_dir,
                 "objectList": data
@@ -401,7 +401,7 @@ def process_integration_procedure_folder(ip_path: str) -> List[PostmanItems]:
                 logger.warning(f"Skipping file with invalid name format: {file_name}")
                 continue
 
-            # First part is the type, second part is the name
+            # The first part is the type, the second part is the name
             request_type = file_parts[0]
             request_name = file_parts[1]
 
@@ -471,7 +471,7 @@ if __name__ == '__main__':
             folder_name = 'communications-cloud'
             logger.info(f"No folder name provided, using default: {folder_name}")
 
-        # Check if folder exists
+        # Check if the folder exists
         if not os.path.exists(folder_name):
             logger.error(f"Folder {folder_name} does not exist")
             sys.exit(1)
