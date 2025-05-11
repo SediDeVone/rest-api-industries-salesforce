@@ -79,7 +79,7 @@ Where:
 
 - `postmanModel.py`: Main script that generates the Postman collection
 - `requirements.txt`: Python dependencies
-- `sampleData/`: Directory containing sample data for API requests
+- `communications-cloud/`: Directory containing sample data for API requests
   - `DataRaptor/`: Sample data for DataRaptor endpoints
   - `IntegrationProcedure/`: Sample data for Integration Procedure endpoints
 
