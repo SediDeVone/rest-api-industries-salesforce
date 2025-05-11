@@ -204,9 +204,16 @@ def process_sample_data(sample_data_path):
                         request_item = RequestItem(dr_dir, '', url)
                         request_item.request.method = "GET"
                     else:
-                        # For other types, use GET method with SampleInput.json content as body
+                        # For other types, use POST method with modified payload
                         url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}"
-                        request_item = RequestItem(dr_dir, sample_input, url)
+                        # Create new payload with bundleName and objectList
+                        new_payload = {
+                            "bundleName": dr_dir,
+                            "objectList": sample_data
+                        }
+                        # Convert to JSON string
+                        new_payload_str = json.dumps(new_payload)
+                        request_item = RequestItem(dr_dir, new_payload_str, url)
                         request_item.request.method = "POST"
 
                     dataraptor_items.push(request_item)
