@@ -127,7 +127,7 @@ if __name__ == '__main__':
     createQuote_subtype = RequestItem('CreateQuote', '{name=''}}', '{{_endpoint}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/DC_AddToBasket')
     cpq_type.push(createQuote_subtype)
 
-    createQuote_subtype2 = RequestItem('CreateQuote2', '{name=''}}', 'https://dfa2--release0.sandbox.my.salesforce.com/services/apexrest/vlocity_cmt/v1/integrationprocedure/DC_AddToBasket')
+    createQuote_subtype2 = RequestItem('CreateQuote2', '{name=''}}', '{{_endpoint}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/DC_AddToBasket')
     cpq_type.push(createQuote_subtype2)
 
     collection.push(cpq_type)
