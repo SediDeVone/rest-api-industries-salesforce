@@ -48,6 +48,7 @@ class RequestDetails:
         self.url = RequestURL(url_path)
         self.header = list()
         self.method = "POST"
+        self.header = "\"header\": [{\"key\": \"Authorization\",\"value\": \"Bearer {{_accessToken}}\",\"type\": \"text\"}],"
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(body={self.body})"
@@ -131,18 +132,76 @@ def process_sample_data(sample_data_path):
     """
     collection = PostmanCollection(str(uuid.uuid4()), 'Communications Cloud Collection', 'Collection containing endpoints for Integration Procedures')
 
-    # Process DataRaptor folders (create placeholders)
+    # Process DataRaptor folders
     dataraptor_path = os.path.join(sample_data_path, 'DataRaptor')
     if os.path.exists(dataraptor_path):
-        dataraptor_items = PostmanItems('DataRaptor', 'Folder containing DataRaptor placeholders')
+        dataraptor_items = PostmanItems('DataRaptor', 'Folder containing DataRaptor endpoints')
 
         # Get all directories in the DataRaptor folder
         for dr_dir in os.listdir(dataraptor_path):
             dr_full_path = os.path.join(dataraptor_path, dr_dir)
             if os.path.isdir(dr_full_path):
-                # Create a placeholder for each DataRaptor
-                placeholder_item = RequestItem(dr_dir, '{}', '{{_endpoint}}/placeholder')
-                dataraptor_items.push(placeholder_item)
+                # Find the DataPack.json file to determine the DataRaptor type
+                datapack_files = glob.glob(os.path.join(dr_full_path, f'*_DataPack.json'))
+                if datapack_files:
+                    datapack_file = datapack_files[0]
+                    try:
+                        with open(datapack_file, 'r') as f:
+                            datapack_data = json.loads(f.read())
+                            dr_type = datapack_data.get('Type', '')
+                    except Exception as e:
+                        print(f"Error reading {datapack_file}: {e}")
+                        dr_type = ''
+
+                    # Find the SampleInput.json file
+                    sample_input_files = glob.glob(os.path.join(dr_full_path, f'*_SampleInputJson.json'))
+                    if not sample_input_files:
+                        sample_input_files = glob.glob(os.path.join(dr_full_path, f'*_InputJson.json'))
+
+                    if sample_input_files:
+                        sample_file = sample_input_files[0]
+                        try:
+                            with open(sample_file, 'r') as f:
+                                sample_input = f.read()
+                                sample_data = json.loads(sample_input)
+                        except Exception as e:
+                            print(f"Error reading {sample_file}: {e}")
+                            sample_input = '{}'
+                            sample_data = {}
+                    else:
+                        sample_input = '{}'
+                        sample_data = {}
+
+                    # Create the appropriate request item based on the DataRaptor type
+                    if dr_type.lower() == 'load':
+                        # For Load type, use POST method with empty body and URL with query parameters
+                        query_params = []
+                        for key, value in sample_data.items():
+                            if value is not None:
+                                # Convert value to string if it's not already
+                                if isinstance(value, (list, dict)):
+                                    value = json.dumps(value)
+                                query_params.append(f"{key}={value}")
+
+                        query_string = '&'.join(query_params)
+                        if query_string:
+                            url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/?{query_string}"
+                        else:
+                            url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}/"
+
+                        request_item = RequestItem(dr_dir, '', url)
+                        request_item.request.method = "POST"
+                    else:
+                        # For other types, use GET method with SampleInput.json content as body
+                        url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v2/DataRaptor/{dr_dir}"
+                        request_item = RequestItem(dr_dir, sample_input, url)
+                        request_item.request.method = "GET"
+
+                    dataraptor_items.push(request_item)
+                else:
+                    # If no DataPack.json file is found, create a placeholder
+                    placeholder_item = RequestItem(dr_dir, '{}', '{{_endpoint}}/placeholder')
+                    dataraptor_items.push(placeholder_item)
 
         # Add DataRaptor items to collection if any were created
         if dataraptor_items.item:
