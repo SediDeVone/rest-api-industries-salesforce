@@ -147,7 +147,7 @@ def process_sample_data(sample_data_path):
     collection = PostmanCollection(str(uuid.uuid4()), 'Communications Cloud Collection', 'Collection containing endpoints for Integration Procedures')
 
     # Process DataRaptor folders
-    dataraptor_path = os.path.join(sample_data_path, 'DataRaptor')
+    dataraptor_path = os.path.join(sample_data_path, 'DataRaptors')
     if os.path.exists(dataraptor_path):
         dataraptor_items = PostmanItems('DataRaptor', 'Folder containing DataRaptor endpoints')
 
