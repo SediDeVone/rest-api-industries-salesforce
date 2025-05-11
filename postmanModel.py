@@ -102,13 +102,13 @@ class PostmanCollection:
         self.info = PostmanInfo(unique_id, name, description)
         self.item = list()
 
-    def push(self, item: RequestItem):
+    def push(self, item: PostmanItems):
         self.item.append(item)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(name={self.name})"
 
-    def toJSON(self):
+    def to_json(self):
         return json.dumps(
             self,
             default=lambda o: o.__dict__,
@@ -118,9 +118,7 @@ class PostmanCollection:
 
 
 if __name__ == '__main__':
-    myuuid = uuid.uuid4()
-
-    collection = PostmanCollection(str(myuuid), 'DFA Collection', 'Collection containing endpoints for Integration Procedures')
+    collection = PostmanCollection(str(uuid.uuid4()), 'DFA Collection', 'Collection containing endpoints for Integration Procedures')
 
     # Iterate over IntegrationProcedure
     # Get all the folders, split by '_', first part is type, second is subtype
@@ -135,4 +133,4 @@ if __name__ == '__main__':
     collection.push(cpq_type)
 
     # print(json.dumps(collection))
-    print(collection.toJSON())
+    print(collection.to_json())
