@@ -1,5 +1,8 @@
 import json
 import uuid
+import os
+import glob
+from collections import defaultdict
 
 class RequestURL:
     def __new__(cls, *args, **kwargs):
@@ -116,21 +119,92 @@ class PostmanCollection:
             indent=4)
 
 
+def process_sample_data(sample_data_path):
+    """
+    Process the sampleData folder to create a Postman collection.
+
+    Args:
+        sample_data_path (str): Path to the sampleData folder
+
+    Returns:
+        PostmanCollection: A Postman collection with items for DataRaptor and IntegrationProcedure
+    """
+    collection = PostmanCollection(str(uuid.uuid4()), 'Communications Cloud Collection', 'Collection containing endpoints for Integration Procedures')
+
+    # Process DataRaptor folders (create placeholders)
+    dataraptor_path = os.path.join(sample_data_path, 'DataRaptor')
+    if os.path.exists(dataraptor_path):
+        dataraptor_items = PostmanItems('DataRaptor', 'Folder containing DataRaptor placeholders')
+
+        # Get all directories in the DataRaptor folder
+        for dr_dir in os.listdir(dataraptor_path):
+            dr_full_path = os.path.join(dataraptor_path, dr_dir)
+            if os.path.isdir(dr_full_path):
+                # Create a placeholder for each DataRaptor
+                placeholder_item = RequestItem(dr_dir, '{}', '{{_endpoint}}/placeholder')
+                dataraptor_items.push(placeholder_item)
+
+        # Add DataRaptor items to collection if any were created
+        if dataraptor_items.item:
+            collection.push(dataraptor_items)
+
+    # Process IntegrationProcedure folders
+    ip_path = os.path.join(sample_data_path, 'IntegrationProcedure')
+    if os.path.exists(ip_path):
+        # Dictionary to group items by type
+        ip_types = defaultdict(list)
+
+        # Get all directories in the IntegrationProcedure folder
+        for ip_dir in os.listdir(ip_path):
+            ip_full_path = os.path.join(ip_path, ip_dir)
+            if os.path.isdir(ip_full_path):
+                # Split the directory name by '_' and take the first part as the type
+                parts = ip_dir.split('_')
+                if len(parts) > 1:
+                    ip_type = parts[0]
+
+                    # Find all SampleInput.json files
+                    sample_input_files = glob.glob(os.path.join(ip_full_path, f'*_SampleInput.json'))
+
+                    for sample_file in sample_input_files:
+                        # Get the file name without path and extension
+                        file_name = os.path.basename(sample_file)
+                        file_parts = file_name.split('_')
+
+                        if len(file_parts) > 1:
+                            # First part is the type, second part is the name
+                            request_type = file_parts[0]
+                            request_name = file_parts[1]
+
+                            # Read the sample input file
+                            try:
+                                with open(sample_file, 'r') as f:
+                                    sample_input = f.read()
+                            except Exception as e:
+                                print(f"Error reading {sample_file}: {e}")
+                                sample_input = '{}'
+
+                            # Create the URL
+                            url = f"{{{{_endpoint}}}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/{request_type}_{request_name}"
+
+                            # Create the request item
+                            request_item = RequestItem(request_name, sample_input, url)
+
+                            # Add to the appropriate type group
+                            ip_types[ip_type].append(request_item)
+
+        # Create PostmanItems for each type and add to collection
+        for ip_type, items in ip_types.items():
+            postman_items = PostmanItems(ip_type, f'Folder containing IP under {ip_type} type')
+            for item in items:
+                postman_items.push(item)
+            collection.push(postman_items)
+
+    return collection
 
 if __name__ == '__main__':
-    collection = PostmanCollection(str(uuid.uuid4()), 'DFA Collection', 'Collection containing endpoints for Integration Procedures')
+    # Process the sampleData folder
+    collection = process_sample_data('sampleData')
 
-    # Iterate over IntegrationProcedure
-    # Get all the folders, split by '_', first part is type, second is subtype
-    # group them, for each group create new type and add items with sample json
-    cpq_type = PostmanItems('CPQ', 'Folder containing IP under CPQ type')
-    createQuote_subtype = RequestItem('CreateQuote', '{name=''}}', '{{_endpoint}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/DC_AddToBasket')
-    cpq_type.push(createQuote_subtype)
-
-    createQuote_subtype2 = RequestItem('CreateQuote2', '{name=''}}', '{{_endpoint}}/services/apexrest/vlocity_cmt/v1/integrationprocedure/DC_AddToBasket')
-    cpq_type.push(createQuote_subtype2)
-
-    collection.push(cpq_type)
-
-    # print(json.dumps(collection))
+    # Output the collection as JSON
     print(collection.to_json())
