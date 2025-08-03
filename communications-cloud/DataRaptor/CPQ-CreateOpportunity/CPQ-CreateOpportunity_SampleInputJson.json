@@ -1,0 +1,22 @@
+{
+    "AccountOwner": "0052500000A9x9mAAB",
+    "AssetIds": [
+        "02i5g0000009YqvAAE"
+    ],
+    "ContextId": "0012500001ptvjCAAQ",
+    "createQuotePriceList": "a4525000000MQYQAA4",
+    "isBulk": "bulk",
+    "multipleAssetsSelectedMsg": true,
+    "opportunityCloseDate": "2021-08-19",
+    "opportunityName": "new o",
+    "opportunityStage": "Prospecting",
+    "query": "COMMS",
+    "quoteName": "new q",
+    "searchBy": "Name",
+    "selectActionType": "changeAssets",
+    "selectAllResults": true,
+    "selectOpportunity": null,
+    "selectQuoteName": null,
+    "selectQuoteType": "createOpportunity",
+    "selectType": "createQuote"
+}
